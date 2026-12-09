@@ -36,7 +36,17 @@ if [[ -n "${DEVCONTAINER_TOOLS:-}" ]]; then
     tool="$(echo "$tool" | xargs)" # trim whitespace
     case "$tool" in
       claude-code)
-        command -v claude &>/dev/null || { echo "  Installing Claude Code..."; curl -fsSL --proto-redir '=https' https://claude.ai/install.sh | bash 2>/dev/null; } ;;
+        command -v claude &>/dev/null || [ -x "$HOME/.local/bin/claude" ] || {
+          echo "  Installing Claude Code..."
+          # Download first, run second: errors stay visible, and a failed
+          # download is not piped into bash as a truncated script.
+          if curl -fsSL --proto-redir '=https' https://claude.ai/install.sh -o /tmp/claude-install.sh; then
+            bash /tmp/claude-install.sh || echo "  Claude Code install failed (see above)." >&2
+          else
+            echo "  Claude Code installer download failed." >&2
+          fi
+          rm -f /tmp/claude-install.sh
+        } ;;
       gemini-cli)
         command -v gemini &>/dev/null || { echo "  Installing Gemini CLI..."; npm install -g @google/gemini-cli 2>/dev/null; } ;;
       openai-codex)
