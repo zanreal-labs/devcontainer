@@ -80,7 +80,12 @@ if [[ -f "pnpm-lock.yaml" ]]; then
 elif [[ -f "bun.lock" ]] || [[ -f "bun.lockb" ]]; then
   if command -v bun &>/dev/null; then
     echo "==> Cleaning stale node_modules symlinks..."
-    find . -path ./node_modules -prune -o -name node_modules -type d -print -exec rm -rf {} + 2>/dev/null || true
+    # Workspace-level node_modules only. Skip dot-directories: .claude/worktrees
+    # (and .git, .turbo, ...) hold other checkouts whose installs must survive a
+    # rebuild. -prune on each match stops find from descending into what it
+    # is about to delete, and nothing is printed per directory.
+    find . \( -path ./node_modules -o -path './.*' \) -prune \
+      -o -name node_modules -type d -prune -exec rm -rf {} + 2>/dev/null || true
     echo "==> Installing dependencies with bun..."
     bun install
   else
